@@ -24,11 +24,18 @@ jobs:
           git config --global core.autocrlf false
           git config --global core.symlinks true
         if: runner.os == 'Windows'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #latest v4. TODO upgrade
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce #latest  v3. TODO upgrade
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ matrix.node-version }}
+      - name: Use the runner's Chrome on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+          test -x "$chrome"
+          printf 'PUPPETEER_EXECUTABLE_PATH=%s\nPUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true\n' "$chrome" >> "$GITHUB_ENV"
       - run: npm install
       - run: npm test
         env:
@@ -40,8 +47,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #latest v4. TODO upgrade
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce #latest  v3. TODO upgrade
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24.x
       - run: npm install
@@ -55,12 +62,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #latest v4. TODO upgrade
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce #latest  v3. TODO upgrade
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24.x
       - run: npm install
-      - run: npm install typescript
-      - run: tsc index.d.ts
+      - run: npm exec -- tsc --noEmit index.d.ts
         env:
           CI: true
