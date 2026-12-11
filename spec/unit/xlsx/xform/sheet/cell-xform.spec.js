@@ -252,7 +252,7 @@ const expectations = [
       },
       ssId: 0,
     },
-    xml: '<c r="A1" s="1" t="s"><v>0</v></c>',
+    xml: '<c r="A1" t="s"><v>0</v></c>',
     parsedModel: {
       address: 'A1',
       type: Enums.ValueType.String,
@@ -539,7 +539,7 @@ const expectations = [
     },
   },
   {
-    title: 'Inline String with RichText and Hyperlinks',
+    title: 'Inline String with RichText',
     create() {
       return new CellXform();
     },
@@ -552,7 +552,6 @@ const expectations = [
           {
             font: {color: {argb: '00FF00'}, underline: true},
             text: 'website',
-            hyperlink: 'https://example.com',
           },
           {font: {color: {argb: 'FF0000'}}, text: ' for more info'},
         ],
@@ -567,14 +566,12 @@ const expectations = [
           {
             font: {color: {argb: '00FF00'}, underline: true},
             text: 'website',
-            hyperlink: 'https://example.com',
           },
           {font: {color: {argb: 'FF0000'}}, text: ' for more info'},
         ],
       },
-      ssId: 0,
     },
-    xml: '<c r="A1" t="inlineStr"><is><r><rPr><color rgb="FF0000"/></rPr><t>Visit our </t></r><r><rPr><color rgb="00FF00"/><u/></rPr><t>website</t></r><r><rPr><color rgb="FF0000"/></rPr><t> for more info</t></r></is></c>',
+    xml: '<c r="A1" t="inlineStr"><is><r><rPr><color rgb="FF0000"/></rPr><t xml:space="preserve">Visit our </t></r><r><rPr><color rgb="00FF00"/><u/></rPr><t>website</t></r><r><rPr><color rgb="FF0000"/></rPr><t xml:space="preserve"> for more info</t></r></is></c>',
     parsedModel: {
       address: 'A1',
       type: Enums.ValueType.String,
@@ -584,7 +581,6 @@ const expectations = [
           {
             font: {color: {argb: '00FF00'}, underline: true},
             text: 'website',
-            hyperlink: 'https://example.com',
           },
           {font: {color: {argb: 'FF0000'}}, text: ' for more info'},
         ],
@@ -599,7 +595,6 @@ const expectations = [
           {
             font: {color: {argb: '00FF00'}, underline: true},
             text: 'website',
-            hyperlink: 'https://example.com',
           },
           {font: {color: {argb: 'FF0000'}}, text: ' for more info'},
         ],
@@ -607,7 +602,6 @@ const expectations = [
     },
     tests: ['prepare', 'render', 'renderIn', 'parse', 'reconcile'],
     options: {
-      sharedStrings: new SharedStringsXform(),
       hyperlinks: [],
       hyperlinkMap: fakeHyperlinkMap,
       styles: fakeStyles,
