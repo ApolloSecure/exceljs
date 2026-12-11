@@ -2,18 +2,43 @@ name: Asset size
 
 on: [pull_request]
 
+permissions:
+  contents: read
+
 jobs:
   compare:
     timeout-minutes: 15
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4
         with:
-          fetch-depth: 0
-      - uses: chrysanthos/simple-asset-size-reporter@1.0.2
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+      - uses: actions/setup-node@5e21ff4d9bc1a8cf6de233a3057d20ec6b3fb69d # v3
         with:
-          repo-token: "${{ secrets.GITHUB_TOKEN }}"
-          files: '["dist/*.js"]'
-          with-same: "false"
-          build-assets: "npm run install-build"
+          node-version: 24.x
+      - name: Build base bundles
+        working-directory: baseline
+        run: npm run install-build
+      - name: Build proposed bundles
+        run: npm run install-build
+      - name: Report JavaScript bundle sizes
+        run: |
+          node <<'JS' >> "$GITHUB_STEP_SUMMARY"
+          const fs = require('node:fs');
+          const sizes = directory => new Map(
+            fs.readdirSync(directory).filter(name => name.endsWith('.js'))
+              .map(name => [name, fs.statSync(directory + '/' + name).size])
+          );
+          const base = sizes('baseline/dist');
+          const head = sizes('dist');
+          if (!base.size || !head.size) throw new Error('Expected built JavaScript bundles');
+          console.log('| File | Base (bytes) | Proposed (bytes) | Change (bytes) |');
+          console.log('| --- | ---: | ---: | ---: |');
+          for (const name of [...new Set([...base.keys(), ...head.keys()])].sort()) {
+            const before = base.get(name) ?? 0;
+            const after = head.get(name) ?? 0;
+            console.log('| ' + name + ' | ' + before + ' | ' + after + ' | ' + (after - before) + ' |');
+          }
+          JS
