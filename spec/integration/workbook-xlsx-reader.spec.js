@@ -1,4 +1,7 @@
 const fs = require('fs');
+const {Readable} = require('stream');
+
+const JSZip = require('jszip');
 
 const testutils = require('../utils/index');
 
@@ -9,6 +12,38 @@ const TEST_FILE_NAME = './spec/out/wb.test.xlsx';
 // need some architectural changes to make stream read work properly
 // because of: shared strings, sheet names, etc are not read in guaranteed order
 describe('WorkbookReader', () => {
+  it('preserves worksheet metadata when the workbook entry follows the worksheet', async () => {
+    const workbook = new ExcelJS.Workbook();
+    workbook.addWorksheet('Framework').addRow(['Control', 'Evidence']);
+    const source = await JSZip.loadAsync(await workbook.xlsx.writeBuffer());
+    const reordered = new JSZip();
+    const earlyEntries = [
+      'xl/_rels/workbook.xml.rels',
+      'xl/sharedStrings.xml',
+      'xl/worksheets/sheet1.xml',
+    ];
+    const otherEntries = Object.keys(source.files).filter(
+      path => !source.files[path].dir && !earlyEntries.includes(path)
+    );
+    for (const path of [...earlyEntries, ...otherEntries]) {
+      // eslint-disable-next-line no-await-in-loop
+      reordered.file(path, await source.file(path).async('nodebuffer'));
+    }
+
+    const bytes = await reordered.generateAsync({type: 'nodebuffer'});
+    const reader = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from([bytes]));
+    const sheets = [];
+    for await (const sheet of reader) {
+      const values = [];
+      for await (const row of sheet) {
+        values.push(row.getCell(2).value);
+      }
+      sheets.push({name: sheet.name, values});
+    }
+
+    expect(sheets).to.deep.equal([{name: 'Framework', values: ['Evidence']}]);
+  });
+
   describe('Serialise', () => {
     it('xlsx file', function() {
       this.timeout(10000);
