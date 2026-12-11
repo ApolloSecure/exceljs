@@ -6,6 +6,27 @@ const parseSax = verquire('utils/parse-sax');
 const XmlStream = verquire('utils/xml-stream');
 const BooleanXform = verquire('xlsx/xform/simple/boolean-xform');
 
+// These OOXML fragments inherit namespace bindings in complete documents.
+// Provide the same bindings to the fixtures without changing the parser.
+const fixtureNamespaces = {
+  a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
+  r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  xdr: 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing',
+  x14: 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/main',
+  x14ac: 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac',
+  xm: 'http://schemas.microsoft.com/office/excel/2006/main',
+};
+
+function withFixtureNamespaces(xml) {
+  return xml.replace(/<([A-Za-z][\w.:-]*)([^<>]*)>/, (root, name, rest) => {
+    const bindings = Object.entries(fixtureNamespaces)
+      .filter(([prefix]) => xml.includes(`${prefix}:`) && !rest.includes(`xmlns:${prefix}=`))
+      .map(([prefix, uri]) => ` xmlns:${prefix}="${uri}"`)
+      .join('');
+    return `<${name}${bindings}${rest}>`;
+  });
+}
+
 function getExpectation(expectation, name) {
   if (!expectation.hasOwnProperty(name)) {
     throw new Error(`Expectation missing required field: ${name}`);
@@ -132,7 +153,7 @@ const its = {
           ],
         });
         const stream = new PassThrough();
-        stream.write(xml);
+        stream.write(withFixtureNamespaces(xml));
         stream.end();
         xform
           .parse(parseSax(stream))
@@ -161,7 +182,7 @@ const its = {
         const xform = expectation.create();
 
         const stream = new PassThrough();
-        stream.write(xml);
+        stream.write(withFixtureNamespaces(xml));
         stream.end();
         xform
           .parse(parseSax(stream))
